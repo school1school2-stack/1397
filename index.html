@@ -594,14 +594,19 @@
             <label style="font-weight: bold; color: #0284c7; font-size:0.95rem;"><i class="fas fa-file-code"></i> مصفوفة الأسئلة البرمجية (تتحدث وتُحفظ تلقائياً):</label>
             <button class="btn" style="background:#10b981; padding:6px 12px; font-size:0.8rem;" onclick="copyArrayCode()"><i class="fas fa-copy"></i> نسخ المصفوفة</button>
         </div>
-        <textarea id="arrayInputText" class="array-textarea" dir="auto" placeholder="الصق JSON أو JavaScript أو جدولاً من Excel هنا..."></textarea>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0;">
+            <label for="quizImportFile" class="btn" style="background:#0f766e; cursor:pointer;"><i class="fas fa-file-import"></i> رفع ملف الأسئلة</label>
+            <input id="quizImportFile" type="file" accept=".html,.htm,.json,.js,.txt,.csv,.tsv" style="display:none" onchange="loadQuizImportFile(this)">
+            <span id="quizImportFilename" style="font-size:.85rem; color:#475569;"></span>
+        </div>
+        <textarea id="arrayInputText" class="array-textarea" dir="auto" placeholder="الصق المصفوفة أو كود النموذج كاملاً هنا..."></textarea>
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:8px 0;">
             <label for="arrayImportMode" style="font-weight:bold;">طريقة الاستيراد:</label>
             <select id="arrayImportMode" class="type-select"><option value="replace">استبدال الأسئلة الحالية</option><option value="append">إضافة إلى الأسئلة الحالية</option></select>
         </div>
         <details style="margin:8px 0; color:#475569; font-size:.85rem;">
             <summary style="cursor:pointer; font-weight:bold;">الصيغ المدعومة وطريقة كتابة الإجابة</summary>
-            <div style="margin-top:5px;">JSON، مصفوفات JavaScript، قوائم Python النصية، مصفوفات متداخلة، وجداول CSV أو Excel بعناوين أعمدة. تدعم أسماء الحقول بالعربية والإنجليزية. يمكنك كتابة الإجابة بنصها أو حرف الخيار أو رقمه (يبدأ من 1). الحقول correctIndex وanswerIndex تبدأ من 0.</div>
+            <div style="margin-top:5px;">يدعم نموذج mcqData + tfData (مع الشرح exp والمثال ex)، وملفات HTML التي تحتوي على مصفوفات أسئلة ثابتة، وJSON وJavaScript والجداول. في نموذج mcqData وفي الصيغة المختصرة q/opts/ans غير المحددة بنوع، الإجابة الرقمية ans تبدأ من 0. في التنسيقات الأخرى اكتب نص الإجابة أو حرف الخيار أو رقمه من 1؛ أما correctIndex وanswerIndex فيبدآن من 0.</div>
         </details>
         <div id="arrayImportStatus" role="status" aria-live="polite" style="font-size:.9rem; font-weight:bold; white-space:pre-wrap; margin:5px 0;"></div>
         <button class="btn" style="background:#0284c7; width:100%; justify-content:center;" onclick="importArrayQuestions()"><i class="fas fa-magic"></i> توليد وتوزيع الأسئلة تلقائياً</button>
@@ -1196,7 +1201,7 @@
             updateStudentSingleCardView();
             updateStudentAnsweredStats();
             setTimeout(() => {
-                document.querySelectorAll('textarea').forEach(ta => autoResizeTextarea(ta));
+                document.querySelectorAll('textarea:not(.q-exp):not(.q-ex)').forEach(ta => autoResizeTextarea(ta));
             }, 80);
         }
 
@@ -1687,6 +1692,13 @@
                         <input type="number" min="0" step="any" class="q-score-input" value="${escapeQuizHtml(qScoreVal)}" oninput="saveAll()" title="درجة السؤال الكلية">
                     </div>
                 </div>
+                ${!isStudent ? `<details class="admin-only quiz-explanation" style="margin:8px 0 0; color:#475569; font-size:.9rem;">
+                    <summary style="cursor:pointer; color:#0369a1; font-weight:bold;">شرح الإجابة والمثال (اختياري)</summary>
+                    <label style="display:block; margin-top:8px;">شرح الإجابة</label>
+                    <textarea class="q-exp" rows="2" style="width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:8px; padding:8px; font-family:inherit;" oninput="saveAll()">${escapeQuizHtml(data?.exp || '')}</textarea>
+                    <label style="display:block; margin-top:5px;">مثال تطبيقي</label>
+                    <textarea class="q-ex" rows="2" style="width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:8px; padding:8px; font-family:inherit;" oninput="saveAll()">${escapeQuizHtml(data?.ex || '')}</textarea>
+                </details>` : ''}
                 <input type="hidden" class="hidden-correct-ans" value="${escapeQuizHtml(correctAnsVal)}">
                 <input type="hidden" class="hidden-q-text" value="${escapeQuizHtml(fullQuestionText)}">
             `;
@@ -1695,7 +1707,7 @@
             bindOptionClickEvents(card, isStudent);
 
             if (!stagingContainer) {
-                card.querySelectorAll('textarea').forEach(ta => autoResizeTextarea(ta));
+                card.querySelectorAll('textarea:not(.q-exp):not(.q-ex)').forEach(ta => autoResizeTextarea(ta));
                 updateNumbers();
                 if(!isStudent) saveAll();
             }
@@ -1946,10 +1958,10 @@
         }
 
         // محلل بيانات فقط: لا ينفّذ أي كود ملصق.
-        function parseQuizLiteral(source) {
+        function parseQuizLiteral(source, allowTrailing = false) {
             let s = source.trim().replace(/^\uFEFF/, '');
             const fence = s.match(/```(?:json5?|javascript|js|typescript|ts|python|csv|tsv|text)?\s*\n([\s\S]*?)```/i);
-            if (fence) s = fence[1].trim();
+            if (fence && !allowTrailing) s = fence[1].trim();
             s = s.replace(/^\s*(?:export\s+default\s+|(?:export\s+)?(?:const|let|var)\s+[\p{L}\p{N}_$]+\s*=\s*|[\p{L}_$][\p{L}\p{N}_$]*\s*=\s*)/u, '');
             let i = 0;
             const fail = msg => { throw new Error(msg + ' (السطر ' + (s.slice(0,i).split('\n').length) + ')'); };
@@ -2006,7 +2018,7 @@
                 if(m){i+=m[0].length; return /^(true|True)$/.test(m[0])?true:/^(false|False)$/.test(m[0])?false:/^(null|None|undefined)$/.test(m[0])?null:Number(m[0]);}
                 fail('توجد قيمة ليست بيانات نصية أو رقمية أو مصفوفة');
             }
-            ws(); const result=value(); ws(); if(s[i]===';'){i++;ws();}
+            ws(); const result=value(); if(allowTrailing) return result; ws(); if(s[i]===';'){i++;ws();}
             if(i!==s.length) fail('نص إضافي بعد نهاية البيانات');
             return result;
         }
@@ -2070,7 +2082,24 @@
                     else throw new Error('الصف المختصر غير واضح؛ أضف رؤوس أعمدة أو مصفوفة خيارات');
                 } else data.forEach(x=>quizRows(x,rows,depth+1));
             } else if(data && typeof data==='object') {
-                if(quizGet(data,...quizQuestionKeys)!==undefined) rows.push(data);
+                const mcq=quizGet(data,'mcqData','mcqs','multipleChoiceQuestions');
+                const tf=quizGet(data,'tfData','trueFalseQuestions','trueFalseData');
+                if(mcq!==undefined || tf!==undefined) {
+                    if(mcq!==undefined && !Array.isArray(mcq))throw new Error('mcqData يجب أن تكون مصفوفة');
+                    if(tf!==undefined && !Array.isArray(tf))throw new Error('tfData يجب أن تكون مصفوفة');
+                    for(const item of mcq||[]) {
+                        if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('عنصر غير صالح في mcqData');
+                        const copy={...item,t:'mcq'};
+                        const num=quizGet(item,'ans');
+                        if(typeof num==='number' || (typeof num==='string'&& /^\d+$/.test(quizDigits(num)))) copy.correctIndex=quizDigits(num);
+                        rows.push(copy);
+                    }
+                    for(const item of tf||[]) {
+                        if(!item||typeof item!=='object'||Array.isArray(item))throw new Error('عنصر غير صالح في tfData');
+                        rows.push({...item,t:'true_false'});
+                    }
+                }
+                else if(quizGet(data,...quizQuestionKeys)!==undefined) rows.push(data);
                 else {
                     const nested=quizGet(data,'questions','quiz','items','data','rawQuizData','questionBank','quizData','bank','exercises','sections','groups','records','results','الأسئلة','بنك الأسئلة','الأقسام','البيانات');
                     if(nested!==undefined) quizRows(nested,rows,depth+1);
@@ -2122,6 +2151,7 @@
             let rawAns=quizGet(item,...quizAnswerKeys,'correctAnswers','الإجابات الصحيحة');
             if(rawAns===undefined && options.length && quizGet(item,'a')!==undefined) rawAns=quizGet(item,'a');
             let indexed=quizGet(item,'correctIndex','answerIndex','correctAnswerIndex','correctOptionIndex','فهرس الإجابة');
+            if(indexed===undefined && !t && quizGet(item,'q')!==undefined && Array.isArray(quizGet(item,'opts')) && typeof quizGet(item,'ans')==='number') indexed=quizGet(item,'ans');
             const scoreRaw=quizGet(item,'score','points','marks','maxScore','mark','grade','weight','الدرجة','درجات','النقاط');
             let score=quizScore(scoreRaw), qType='أكمل/أعرب/مثل', ans='', subScores=[];
             if(!options.length) {
@@ -2199,15 +2229,60 @@
                 subScores=options.map((_,i)=>quizScore(subs?.[i],scoreRaw===undefined?1:score/options.length));
                 score=subScores.reduce((a,b)=>a+b,0);
             }
-            return {text,text_area,opts:options.map(o=>o.text),rightOpts:right.map(o=>o.text),subScores,ans,qType,score};
+            const exp=quizText(quizGet(item,'exp','explanation','rationale','feedback','الشرح','التفسير','التعليل'));
+            const ex=quizText(quizGet(item,'ex','example','exampleText','المثال','مثال'));
+            return {text,text_area,opts:options.map(o=>o.text),rightOpts:right.map(o=>o.text),subScores,ans,qType,score,exp,ex};
+        }
+        function extractNamedQuizData(raw) {
+            // قراءة مصفوفات ثابتة من HTML أو JS كنص فقط، دون تحميل أو تنفيذ الملف.
+            const data=Object.create(null);
+            // لا نقرأ أمثلة المصفوفات المعروضة كنص داخل واجهة HTML.
+            if(/<script\b/i.test(raw)) {
+                raw=Array.from(raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi),m=>m[1]).join('\n');
+            }
+            const declarations=/(?:^|[;\n\r])\s*(?:export\s+)?(?:const|let|var)\s+(mcqData|tfData|rawQuizData|quizData|questionBank|questions)\s*=\s*(?=[\[{])/g;
+            let m;
+            while((m=declarations.exec(raw))) {
+                if(Object.prototype.hasOwnProperty.call(data,m[1]))throw new Error('تكرار تعريف '+m[1]);
+                data[m[1]]=parseQuizLiteral(raw.slice(declarations.lastIndex),true);
+            }
+            if('mcqData' in data||'tfData' in data)return {mcqData:data.mcqData??[],tfData:data.tfData??[]};
+            for(const key of ['rawQuizData','quizData','questionBank','questions']) if(key in data)return data[key];
+            return undefined;
         }
         function normalizeQuizSource(raw) {
             let data;
-            try {data=parseQuizLiteral(raw);}
-            catch(e) {try{data=quizTable(raw);}catch(_){throw e;}}
+            if(/^\s*(?:<!doctype\s+html|<html\b|<script\b)/i.test(raw) || /\b(?:const|let|var)\s+(?:mcqData|tfData)\s*=/.test(raw)) {
+                data=extractNamedQuizData(raw);
+                if(data===undefined)throw new Error('لم أجد مصفوفات أسئلة ثابتة معروفة داخل ملف النموذج');
+            } else {
+                try {data=parseQuizLiteral(raw);}
+                catch(e) {
+                    data=extractNamedQuizData(raw);
+                    if(data===undefined){try{data=quizTable(raw);}catch(_){throw e;}}
+                }
+            }
             const rows=quizRows(data);
             if(!rows.length)throw new Error('المصفوفة لا تحتوي على أسئلة');
             return rows.map((row,i)=>{try{return normalizeQuizItem(row);}catch(e){throw new Error('السؤال '+(i+1)+': '+e.message);}});
+        }
+        async function loadQuizImportFile(el) {
+            const file=el.files?.[0];
+            if(!file)return;
+            const status=document.getElementById('arrayImportStatus');
+            try {
+                const raw=await file.text();
+                const questions=normalizeQuizSource(raw);
+                // اعرض نسخة موحدة قابلة للتحرير، وليس كود النموذج التنفيذي.
+                const compact=questions.map(q=>({t:q.qType,q:q.text,opts:q.opts,ans:q.ans,score:q.score,...(q.text_area?{text_area:q.text_area}:{}),...(q.rightOpts.length?{rightOpts:q.rightOpts}:{}),...(q.subScores.length?{subScores:q.subScores}:{}),...(q.exp?{exp:q.exp}:{}),...(q.ex?{ex:q.ex}:{})}));
+                document.getElementById('arrayInputText').value="const rawQuizData = "+JSON.stringify(compact,null,2)+";";
+                document.getElementById('quizImportFilename').textContent=file.name;
+                status.style.color='#166534';
+                status.textContent='تمت قراءة '+questions.length+' سؤالاً من الملف. اضغط توليد وتوزيع الأسئلة لتطبيقها.';
+            }catch(e){
+                status.style.color='#b91c1c';status.textContent='تعذرت قراءة الملف: '+e.message;
+                playSound('error');showToast(status.textContent,'error');
+            }finally{el.value='';}
         }
         function importArrayQuestions() {
             const input=document.getElementById('arrayInputText'), status=document.getElementById('arrayImportStatus');
@@ -2224,14 +2299,14 @@
                     const previous=Array.from(container.childNodes);
                     try {
                         if(append)container.appendChild(staged);else container.replaceChildren(staged);
-                        container.querySelectorAll('textarea').forEach(autoResizeTextarea);
+                        container.querySelectorAll('textarea:not(.q-exp):not(.q-ex)').forEach(autoResizeTextarea);
                         updateNumbers();saveAll();
                     } catch(e) {
                         container.replaceChildren(...previous); input.value=raw; updateNumbers();
                         report('تعذر حفظ الاستيراد: '+e.message,true);return;
                     }
                     playSound('success');
-                    report('تم استيراد '+questions.length+' سؤالاً بنجاح ('+(append?'إضافة':'استبدال')+').');
+                    report('تم استيراد '+questions.length+' سؤالاً بنجاح ('+(append?'إضافة':'استبدال')+'). اختيار من متعدد: '+questions.filter(q=>q.qType==='اختر الإجابة الصحيحة').length+'، صح وخطأ: '+questions.filter(q=>q.qType==='صح وخطأ').length+'.');
                 };
                 if(!append && container.querySelector('.q-main') && Array.from(container.querySelectorAll('.q-main')).some(el=>el.value.trim())){
                     showCustomConfirm('استبدال الأسئلة','سيتم استبدال الأسئلة الحالية بـ '+questions.length+' سؤالاً. يمكنك اختيار الإضافة بدلاً من الاستبدال.',apply,'استيراد واستبدال');
@@ -3227,6 +3302,8 @@
                     type: qType,
                     text: c.querySelector('.q-main')?.value || "", 
                     text_area: qTextArea,
+                    exp: c.querySelector('.q-exp')?.value || '',
+                    ex: c.querySelector('.q-ex')?.value || '',
                     opts: opts,
                     rightOpts: rightOpts,
                     subScores: subScores,
@@ -3241,6 +3318,8 @@
                     score: d.score
                 };
                 if (qTextArea) itemObj.text_area = qTextArea;
+                if (d.exp) itemObj.exp=d.exp;
+                if (d.ex) itemObj.ex=d.ex;
                 if (opts.length > 0) itemObj.opts = opts;
                 if (rightOpts.length > 0) itemObj.rightOpts = rightOpts;
                 if (subScores.length > 0) itemObj.subScores = subScores;
@@ -3366,7 +3445,7 @@
                 const s = localStorage.getItem('fifi_final_v_secured'); 
                 if(s) { 
                     JSON.parse(s).forEach(q => addQuestion(q)); 
-                    setTimeout(() => { document.querySelectorAll('textarea').forEach(ta => autoResizeTextarea(ta)); }, 100);
+                    setTimeout(() => { document.querySelectorAll('textarea:not(.q-exp):not(.q-ex)').forEach(ta => autoResizeTextarea(ta)); }, 100);
                 } else {
                     addQuestion();
                 }
