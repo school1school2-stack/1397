@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الاختبار التفاعلي المطور | الكفايات اللغوية (نموذج ب)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* متغيرات السمات اللونية لراحة العين */
+        :root, [data-theme="light"] {
+            --bg-main: #EEF3F6;
+            --bg-card: rgba(255, 255, 255, 0.88);
+            --bg-card-solid: #FFFFFF;
+            --bg-subtle: #F4F7F9;
+            --text-main: #1E293B;
+            --text-muted: #64748B;
+            --primary: #0F4C5C;
+            --primary-dark: #093540;
+            --accent: #E36414;
+            --border-color: rgba(15, 76, 92, 0.14);
+            --particle-color: rgba(15, 76, 92, 0.18);
+            --shadow-card: 0 10px 30px -10px rgba(15, 76, 92, 0.12);
+        }
+
+        [data-theme="dark"] {
+            --bg-main: #0B1220;
+            --bg-card: rgba(18, 28, 46, 0.82);
+            --bg-card-solid: #121C2E;
+            --bg-subtle: #1A263C;
+            --text-main: #E2E8F0;
+            --text-muted: #94A3B8;
+            --primary: #2A9D8F;
+            --primary-dark: #1F7A6F;
+            --accent: #F4A261;
+            --border-color: rgba(148, 163, 184, 0.16);
+            --particle-color: rgba(42, 157, 143, 0.25);
+            --shadow-card: 0 12px 35px -10px rgba(0, 0, 0, 0.45);
+        }
+
+        [data-theme="sepia"] {
+            --bg-main: #F4ECD8;
+            --bg-card: rgba(251, 246, 233, 0.9);
+            --bg-card-solid: #FBF6E9;
+            --bg-subtle: #EFE5CB;
+            --text-main: #3E3326;
+            --text-muted: #786550;
+            --primary: #5C4033;
+            --primary-dark: #3E2A21;
+            --accent: #C86D2D;
+            --border-color: rgba(92, 64, 51, 0.18);
+            --particle-color: rgba(92, 64, 51, 0.16);
+            --shadow-card: 0 10px 28px -10px rgba(92, 64, 51, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            transition: background-color 0.4s ease, color 0.4s ease;
+            overflow-x: hidden;
+        }
+
+        /* لوحة الخلفية الإبداعية الهادئة */
+        #ambient-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* لوحة الاحتفال عند النتيجة الممتازة */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        /* البطاقات الزجاجية الناعمة */
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-card);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.4s ease;
+        }
+
+        .theme-primary { background-color: var(--primary); }
+        .theme-primary-text { color: var(--primary); }
+        .theme-accent { background-color: var(--accent); }
+        .theme-accent-text { color: var(--accent); }
+        .bg-subtle { background-color: var(--bg-subtle); }
+        .text-muted { color: var(--text-muted); }
+
+        /* تنسيق أزرار الخيارات */
+        .option-btn {
+            background-color: var(--bg-card-solid);
+            border: 1.5px solid var(--border-color);
+            color: var(--text-main);
+            transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(15, 76, 92, 0.12);
+        }
+        .option-btn.selected {
+            background-color: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 6px 18px rgba(15, 76, 92, 0.25);
+        }
+        .option-btn.selected .opt-circle {
+            background-color: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+            transform: scale(1.08);
+        }
+        .opt-circle {
+            transition: all 0.22s ease;
+            border: 1.5px solid var(--accent);
+            color: var(--primary);
+            background-color: var(--bg-subtle);
+        }
+
+        /* حالات التصحيح */
+        .correct-ans {
+            background-color: rgba(22, 163, 74, 0.14) !important;
+            border-color: #16a34a !important;
+            color: #15803d !important;
+        }
+        [data-theme="dark"] .correct-ans {
+            color: #86efac !important;
+            background-color: rgba(22, 163, 74, 0.22) !important;
+        }
+        .wrong-ans {
+            background-color: rgba(220, 38, 38, 0.13) !important;
+            border-color: #dc2626 !important;
+            color: #b91c1c !important;
+        }
+        [data-theme="dark"] .wrong-ans {
+            color: #fca5a5 !important;
+            background-color: rgba(220, 38, 38, 0.22) !important;
+        }
+
+        /* أزرار الصح والخطأ */
+        .tf-btn {
+            background-color: var(--bg-card-solid);
+            border: 1.5px solid var(--border-color);
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+        .tf-btn.selected-true {
+            background-color: #15803d;
+            color: #ffffff;
+            border-color: #15803d;
+            box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3);
+        }
+        .tf-btn.selected-false {
+            background-color: #b91c1c;
+            color: #ffffff;
+            border-color: #b91c1c;
+            box-shadow: 0 4px 12px rgba(185, 28, 28, 0.3);
+        }
+
+        /* تمييز السؤال غير المحلول */
+        .unanswered-highlight {
+            border-color: #dc2626 !important;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.22) !important;
+            animation: shakeCard 0.4s ease;
+        }
+        @keyframes shakeCard {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* زر النجمة للمراجعة */
+        .flag-btn.flagged {
+            color: #eab308;
+            transform: scale(1.15);
+        }
+
+        /* أزرار خريطة الأسئلة */
+        .nav-dot {
+            transition: all 0.2s ease;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-subtle);
+            color: var(--text-muted);
+        }
+        .nav-dot.answered {
+            background-color: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .nav-dot.flagged {
+            box-shadow: 0 0 0 2px #eab308;
+        }
+        /* تنسيق بطاقة التغذية الراجعة والشرح */
+        .feedback-box {
+            animation: fadeUp 0.4s ease both;
+            border-right: 4px solid var(--primary);
+            background-color: var(--bg-card-solid);
+        }
+        .feedback-box.feedback-wrong {
+            border-right-color: #dc2626;
+        }
+        .feedback-box.feedback-correct {
+            border-right-color: #16a34a;
+        }
+
+        /* تنسيق الطباعة */
+        @media print {
+            #ambient-canvas, #confetti-canvas, #nav-drawer, #submit-wrapper, .no-print {
+                display: none !important;
+            }
+            body { background: #fff !important; color: #000 !important; }
+            .glass-card { box-shadow: none !important; border: 1px solid #ccc !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-16 relative">
+
+    <!-- خلفية جسيمات إبداعية هادئة -->
+    <canvas id="ambient-canvas"></canvas>
+    <!-- لوحة احتفال بالنتيجة -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- الشريط العلوي المتكامل -->
+    <header class="sticky top-0 z-40 glass-card border-b border-[var(--border-color)] rounded-none">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl theme-primary text-white flex items-center justify-center font-black text-lg shadow-md">
+                    ب
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold leading-tight">اختبار الكفايات اللغوية (1-1)</h1>
+                        <span class="theme-accent text-white text-[11px] font-bold px-2 py-0.5 rounded-full">نموذج ب</span>
+                    </div>
+                    <p class="text-xs text-muted">ثانوية الأمير عبد المجيد | أ. عبدالعزيز الفيفي</p>
+                </div>
+            </div>
+
+            <!-- مؤشرات الحالة والأدوات السريعة -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <!-- العداد -->
+                <div class="bg-subtle px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold border border-[var(--border-color)]" id="timer-box">
+                    <span>⏱</span>
+                    <span id="timer" class="theme-primary-text tabular-nums" dir="ltr">120:00</span>
+                </div>
+
+                <!-- التقدم -->
+                <div class="bg-subtle px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-bold border border-[var(--border-color)]">
+                    <span class="text-muted">المنجز:</span>
+                    <span id="progress-count" class="theme-accent-text">0</span>
+                    <span class="text-muted">/ 40</span>
+                </div>
+
+                <!-- تبديل السمات المريحة للعين -->
+                <div class="flex items-center bg-subtle rounded-xl p-1 border border-[var(--border-color)] no-print" title="تغيير مظهر القراءة">
+                    <button onclick="setTheme('light')" class="theme-switch-btn w-7 h-7 rounded-lg flex items-center justify-center text-sm hover:bg-black/5 transition" title="نهاري">☀️</button>
+                    <button onclick="setTheme('sepia')" class="theme-switch-btn w-7 h-7 rounded-lg flex items-center justify-center text-sm hover:bg-black/5 transition" title="ورق دافئ">📜</button>
+                    <button onclick="setTheme('dark')" class="theme-switch-btn w-7 h-7 rounded-lg flex items-center justify-center text-sm hover:bg-black/5 transition" title="ليلي مريح">🌙</button>
+                </div>
+
+                <!-- زر كتم/تشغيل الصوت -->
+                <button id="sound-toggle" onclick="toggleSound()" class="no-print bg-subtle w-9 h-9 rounded-xl flex items-center justify-center border border-[var(--border-color)] hover:scale-105 transition" title="المؤثرات الصوتية">
+                    <span id="sound-icon">🔊</span>
+                </button>
+            </div>
+        </div>
+        <!-- شريط التقدم الانسيابي -->
+        <div class="w-full h-1.5 bg-black/10 overflow-hidden">
+            <div id="progress-bar" class="theme-accent h-full transition-all duration-500 ease-out" style="width: 0%;"></div>
+        </div>
+    </header>
+
+    <main class="relative z-10 max-w-5xl mx-auto px-4 mt-6">
+
+        <!-- بطاقة بيانات الطالب -->
+        <section id="student-card" class="glass-card rounded-2xl p-5 sm:p-6 mb-6 fade-up">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-lg font-extrabold theme-primary-text">بيانات الطالب (نموذج ب)</h2>
+                    <p class="text-xs text-muted">تُحفظ إجاباتك تلقائياً في جهازك أثناء الحل</p>
+                </div>
+                <span id="autosave-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 hidden">
+                    ✓ تم الحفظ التلقائي
+                </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-bold mb-1.5">اسم الطالب الثلاثي <span class="text-red-500">*</span></label>
+                    <input type="text" id="student-name" oninput="saveDraft()" placeholder="اكتب اسمك الثلاثي هنا..." class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-1.5">الصف والشعبة <span class="text-red-500">*</span></label>
+                    <input type="text" id="student-class" oninput="saveDraft()" placeholder="مثال: أول ثانوي / 2" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-1.5">رقم الجلوس <span class="text-red-500">*</span></label>
+                    <input type="text" id="student-id" oninput="saveDraft()" placeholder="اكتب رقم الجلوس..." class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] transition">
+                </div>
+            </div>
+        </section>
+
+        <!-- صندوق النتيجة النهائية (يظهر بعد التسليم) -->
+        <section id="result-box" class="hidden glass-card rounded-3xl p-6 sm:p-8 mb-8 text-center border-2 border-[var(--primary)] fade-up">
+            <div class="inline-block px-4 py-1 rounded-full bg-subtle text-xs font-extrabold theme-primary-text mb-3">
+                التقرير النهائي للأداء
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black theme-primary-text mb-1">نتيجة الاختبار (نموذج ب)</h2>
+            <p id="result-student-info" class="text-muted text-sm font-bold mb-6"></p>
+
+            <!-- حلقة النتيجة البيانية المتحركة (SVG) -->
+            <div class="relative w-40 h-40 mx-auto mb-6">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="52" stroke="var(--border-color)" stroke-width="10" fill="none"/>
+                    <circle id="score-ring" cx="60" cy="60" r="52" stroke="var(--primary)" stroke-width="10" fill="none"
+                            stroke-linecap="round" stroke-dasharray="326.72" stroke-dashoffset="326.72"
+                            style="transition: stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1);"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <div id="final-score" class="text-4xl font-black theme-primary-text">0</div>
+                    <div class="text-xs font-bold text-muted">من 40 درجة</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl mx-auto mb-6 text-sm font-bold">
+                <div class="bg-subtle p-4 rounded-2xl border border-[var(--border-color)]">
+                    <div class="text-muted text-xs mb-1">الاختيار من متعدد</div>
+                    <div id="mcq-score" class="text-xl theme-primary-text">0 / 30</div>
+                </div>
+                <div class="bg-subtle p-4 rounded-2xl border border-[var(--border-color)]">
+                    <div class="text-muted text-xs mb-1">الصح والخطأ</div>
+                    <div id="tf-score" class="text-xl theme-primary-text">0 / 10</div>
+                </div>
+                <div class="bg-subtle p-4 rounded-2xl border border-[var(--border-color)]">
+                    <div class="text-muted text-xs mb-1">التقدير العام</div>
+                    <div id="grade-text" class="text-xl text-emerald-600">-</div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3 no-print">
+                <button onclick="window.print()" class="bg-subtle hover:opacity-90 border border-[var(--border-color)] font-bold px-5 py-2.5 rounded-xl transition">
+                    🖨️ طباعة النتيجة
+                </button>
+                <button onclick="window.scrollTo({top: document.getElementById('mcq-section').offsetTop - 90, behavior: 'smooth'})" class="theme-primary hover:opacity-95 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition">
+                    🔍 مراجعة الإجابات
+                </button>
+                <button onclick="resetExam()" class="theme-accent hover:opacity-95 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition">
+                    🔄 إعادة المحاولة
+                </button>
+            </div>
+        </section>
+
+        <!-- خريطة التنقل السريع للأسئلة -->
+        <section id="nav-drawer" class="glass-card rounded-2xl p-4 mb-6 no-print fade-up">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-extrabold theme-primary-text flex items-center gap-2">
+                    <span>خريطة الأسئلة التفاعلية</span>
+                    <span class="text-xs font-normal text-muted">(اضغط للانتقال السريع)</span>
+                </h3>
+                <div class="flex items-center gap-3 text-[11px] font-bold text-muted">
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm theme-primary inline-block"></i> محلول</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></i> للمراجعة</span>
+                    <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-subtle border border-[var(--border-color)] inline-block"></i> لم يُحل</span>
+                </div>
+            </div>
+            <div id="question-map" class="flex flex-wrap gap-1.5"></div>
+        </section>
+
+        <!-- القسم الأول: الاختيار من متعدد -->
+        <section id="mcq-section" class="mb-8">
+            <div class="theme-primary text-white rounded-t-2xl px-5 py-3.5 flex justify-between items-center font-bold shadow-md">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-sm">١</span>
+                    <span>السؤال الأول: اختر الإجابة الصحيحة</span>
+                </div>
+                <span class="text-xs sm:text-sm bg-white/15 px-3 py-1 rounded-full">30 درجة</span>
+            </div>
+            <div id="mcq-container" class="glass-card rounded-b-2xl p-4 sm:p-6 space-y-5 border-t-0"></div>
+        </section>
+
+        <!-- القسم الثاني: الصح والخطأ -->
+        <section id="tf-section" class="mb-8">
+            <div class="theme-primary text-white rounded-t-2xl px-5 py-3.5 flex justify-between items-center font-bold shadow-md">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center text-sm">٢</span>
+                    <span>السؤال الثاني: ضع علامة (صح) أو (خطأ)</span>
+                </div>
+                <span class="text-xs sm:text-sm bg-white/15 px-3 py-1 rounded-full">10 درجات</span>
+            </div>
+            <div id="tf-container" class="glass-card rounded-b-2xl p-4 sm:p-6 space-y-4 border-t-0"></div>
+        </section>
+
+        <!-- زر تسليم الاختبار -->
+        <div id="submit-wrapper" class="text-center my-10 no-print">
+            <button onclick="confirmSubmit()" class="theme-primary hover:scale-105 text-white text-lg font-extrabold px-12 py-4 rounded-2xl shadow-xl transition transform flex items-center gap-3 mx-auto">
+                <span>إنهاء الاختبار وعرض النتيجة</span>
+                <span>✨</span>
+            </button>
+            <p class="text-xs text-muted mt-3">تأكد من مراجعة الأسئلة المؤشرة بالنجمة قبل التسليم</p>
+        </div>
+
+        <footer class="text-center text-xs text-muted font-bold border-t border-[var(--border-color)] pt-5 mt-8">
+            المصحح: أ. عبدالعزيز الفيفي &nbsp;|&nbsp; المراجع: أ. مساعد السعدان &nbsp;|&nbsp; ثانوية الأمير عبد المجيد (نموذج ب)
+        </footer>
+    </main>
+
+    <!-- نافذة التنبيه المخصصة (بديل عن alert) -->
+    <div id="alert-box" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-card bg-[var(--bg-card-solid)] rounded-2xl shadow-2xl max-w-md w-full p-6 text-center fade-up">
+            <div class="text-3xl mb-2" id="alert-emoji">💡</div>
+            <h3 class="text-lg font-extrabold theme-primary-text mb-2" id="alert-title">تنبيه</h3>
+            <p class="text-sm text-muted mb-6 leading-relaxed" id="alert-msg"></p>
+            <div class="flex justify-center gap-3" id="alert-actions">
+                <button onclick="closeAlert()" class="theme-primary text-white font-bold px-6 py-2.5 rounded-xl">حسناً</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة رمز دخول المعلم -->
+    <div id="teacher-auth-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
+        <div class="glass-card bg-[var(--bg-card-solid)] rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center fade-up">
+            <div class="w-12 h-12 rounded-2xl theme-primary text-white flex items-center justify-center text-2xl mx-auto mb-3 shadow">🔐</div>
+            <h3 class="text-lg font-extrabold theme-primary-text mb-1">دخول لوحة المعلم</h3>
+            <p class="text-xs text-muted mb-4">أدخل الرمز السري لإدارة الأسئلة والإعدادات<br>(الرمز الافتراضي: <span class="font-bold theme-accent-text">1234</span>)</p>
+            <input type="password" id="teacher-pin-input" onkeydown="if(event.key==='Enter') verifyTeacherPin()" placeholder="••••" class="w-full text-center tracking-[0.5em] text-lg font-bold bg-subtle border border-[var(--border-color)] rounded-xl px-4 py-2.5 mb-4 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+            <div id="teacher-pin-error" class="hidden text-xs font-bold text-red-600 mb-3">الرمز غير صحيح، حاول مرة أخرى.</div>
+            <div class="flex gap-2 justify-center">
+                <button onclick="verifyTeacherPin()" class="theme-primary text-white font-bold px-6 py-2.5 rounded-xl flex-1">دخول</button>
+                <button onclick="document.getElementById('teacher-auth-modal').classList.add('hidden')" class="bg-subtle border border-[var(--border-color)] font-bold px-5 py-2.5 rounded-xl">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- لوحة تحكم المعلم (إدارة الإعدادات والمصفوفات) -->
+    <div id="teacher-panel" class="hidden fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 no-print">
+        <div class="glass-card bg-[var(--bg-card-solid)] rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- رأس اللوحة -->
+            <div class="theme-primary text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl">⚙️</span>
+                    <div>
+                        <h3 class="font-extrabold text-base sm:text-lg leading-tight">لوحة تحكم المعلم وإدارة المصفوفات</h3>
+                        <p class="text-[11px] text-white/80">تعديل الإعدادات، إضافة الأسئلة، أو تصدير الملف لرفعه على GitHub</p>
+                    </div>
+                </div>
+                <button onclick="closeTeacherPanel()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 font-bold transition">✕</button>
+            </div>
+
+            <!-- تبويبات اللوحة -->
+            <div class="flex border-b border-[var(--border-color)] bg-subtle px-4 pt-2 gap-2 overflow-x-auto text-xs sm:text-sm font-bold">
+                <button onclick="switchTeacherTab('settings')" id="tab-btn-settings" class="teacher-tab-btn px-4 py-2.5 rounded-t-xl border-b-2 border-[var(--primary)] theme-primary-text bg-[var(--bg-card-solid)]">الإعدادات العامة</button>
+                <button onclick="switchTeacherTab('add')" id="tab-btn-add" class="teacher-tab-btn px-4 py-2.5 rounded-t-xl border-b-2 border-transparent text-muted">إضافة سؤال جديد</button>
+                <button onclick="switchTeacherTab('export')" id="tab-btn-export" class="teacher-tab-btn px-4 py-2.5 rounded-t-xl border-b-2 border-transparent text-muted">تصدير / استيراد المصفوفة</button>
+            </div>
+
+            <!-- محتوى التبويبات -->
+            <div class="p-5 overflow-y-auto flex-1 space-y-5 text-sm">
+                <!-- تبويب الإعدادات -->
+                <div id="tab-settings" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">عنوان الاختبار</label>
+                            <input type="text" id="cfg-title" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">اسم النموذج (مثل: نموذج ب)</label>
+                            <input type="text" id="cfg-model" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">اسم المدرسة</label>
+                            <input type="text" id="cfg-school" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">اسم المعلم</label>
+                            <input type="text" id="cfg-teacher" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">مدة الاختبار (بالدقائق)</label>
+                            <input type="number" id="cfg-duration" min="5" max="300" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">رمز دخول المعلم الجديد</label>
+                            <input type="text" id="cfg-pin" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <button onclick="saveTeacherSettings()" class="theme-primary text-white font-bold px-6 py-2.5 rounded-xl">💾 حفظ الإعدادات وتطبيقها</button>
+                        <button onclick="resetToDefaultExamData()" class="bg-red-600/10 text-red-600 border border-red-600/20 font-bold px-5 py-2.5 rounded-xl">استعادة النموذج الأصلي</button>
+                    </div>
+                </div>
+
+                <!-- تبويب إضافة سؤال -->
+                <div id="tab-add" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">نوع السؤال</label>
+                            <select id="new-q-type" onchange="toggleNewQuestionType()" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                                <option value="mcq">اختيار من متعدد</option>
+                                <option value="tf">صح وخطأ</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-bold mb-1 text-xs">نص السؤال</label>
+                        <input type="text" id="new-q-text" placeholder="اكتب نص السؤال هنا..." class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                    </div>
+
+                    <!-- حقول الاختيار من متعدد -->
+                    <div id="new-mcq-fields" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input type="text" id="new-opt-0" placeholder="الخيار (أ)" class="bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                            <input type="text" id="new-opt-1" placeholder="الخيار (ب)" class="bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                            <input type="text" id="new-opt-2" placeholder="الخيار (ج)" class="bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                            <input type="text" id="new-opt-3" placeholder="الخيار (د)" class="bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-xs">الإجابة الصحيحة</label>
+                            <select id="new-mcq-ans" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                                <option value="0">أ</option>
+                                <option value="1">ب</option>
+                                <option value="2">ج</option>
+                                <option value="3">د</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- حقول الصح والخطأ -->
+                    <div id="new-tf-fields" class="hidden">
+                        <label class="block font-bold mb-1 text-xs">الإجابة الصحيحة</label>
+                        <select id="new-tf-ans" class="w-full bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                            <option value="true">صح ✓</option>
+                            <option value="false">خطأ ✗</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" id="new-q-exp" placeholder="الشرح (التغذية الراجعة)" class="bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                        <input type="text" id="new-q-ex" placeholder="مثال توضيحي" class="bg-subtle border border-[var(--border-color)] rounded-xl px-3 py-2">
+                    </div>
+
+                    <button onclick="addNewQuestion()" class="theme-accent text-white font-bold px-6 py-2.5 rounded-xl">➕ إضافة السؤال للاختبار</button>
+                </div>
+
+                <!-- تبويب التصدير والاستيراد -->
+                <div id="tab-export" class="hidden space-y-4">
+                    <p class="text-xs text-muted leading-relaxed">
+                        يمكنك نسخ المصفوفة الحالية (بصيغة JSON) وحفظها، أو لصق مصفوفة جاهزة لاستيرادها فوراً.
+                    </p>
+                    <textarea id="json-matrix-box" rows="9" dir="ltr" class="w-full font-mono text-xs bg-subtle border border-[var(--border-color)] rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"></textarea>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="generateExportJson()" class="theme-primary text-white font-bold px-4 py-2 rounded-xl text-xs">توليد المصفوفة الحالية</button>
+                        <button onclick="copyExportJson()" class="bg-subtle border border-[var(--border-color)] font-bold px-4 py-2 rounded-xl text-xs">📋 نسخ المصفوفة</button>
+                        <button onclick="importMatrixJson()" class="theme-accent text-white font-bold px-4 py-2 rounded-xl text-xs">📥 استيراد وتطبيق المصفوفة</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =================================================================
+         *  بيانات الأسئلة (نموذج ب - الكفايات اللغوية)
+         * =================================================================
+         */
+        const mcqData = [
+            { q: "علامة الترقيم التي توضع بعد لفظ المنادى وقبل التفصيل (مثل: يا طالبُ، اجتهد):", opts: ["النقطة (.)", "الفاصلة (،)", "النقطتان الرأسيتان (:)", "الشرطة (-)"], ans: 1, exp: "تُستخدم الفاصلة (،) للفصل بين الجمل القصيرة وبعد لفظ المنادى مباشرةً.", ex: "يا خالدُ، احرص على وقتك." },
+            { q: "إعراب كلمة (الساعي) في جملة (الساعي في الخير محبوب):", opts: ["مبتدأ مرفوع بالضمة المقدرة", "مبتدأ مرفوع بالضمة الظاهرة", "خبر مرفوع بالياء", "فاعل مرفوع بالضمة"], ans: 0, exp: "الاسم المنقوص المنتهي بياء لازمة تُقدّر عليه الضمة للثقل في حالة الرفع.", ex: "القاضي يحكم بالعدل (مرفوع بضمة مقدرة)." },
+            { q: "حرف من أخوات (إنّ) يفيد التمني (طلب أمر مستحيل أو صعب التحقق):", opts: ["لعلّ", "كأنّ", "ليتَ", "لكنّ"], ans: 2, exp: "الحرف الناسخ (ليتَ) يُستخدم للتمني، أما (لعلّ) فللترجي.", ex: "ليتَ الشبابَ يعودُ يوماً." },
+            { q: "علامة الترقيم التي توضع بين القول والمقول، مثل (قال المعلمُ (...) العلمُ نورٌ):", opts: ["الفاصلة المنقوطة (؛)", "النقطتان الرأسيتان (:)", "علامتا التنصيص « »", "القوسان ( )"], ans: 1, exp: "تُوضع النقطتان الرأسيتان (:) بعد القول وما في معناه لتوضيح الكلام التالي.", ex: "قال الحكيم: الصبرُ مفتاح الفرج." },
+            { q: "الخطوة الأولى من خطوات القراءة المتعمقة الخمس هي:", opts: ["اسأل", "راجع", "اقرأ", "استطلع"], ans: 3, exp: "تبدأ القراءة المتعمقة بـ (استطلع) لأخذ فكرة عامة عن النص والعناوين قبل القراءة التفصيلية.", ex: "قراءة العنوان الرئيسي والعناوين الجانبية سريعاً." },
+            { q: "عند دخول (إنّ) على الجملة الاسمية (أبوك ذو فضلٍ) تصبح:", opts: ["إنّ أبوك ذو فضلٍ", "إنّ أباك ذا فضلٍ", "إنّ أباك ذو فضلٍ", "إنّ أبيك ذو فضلٍ"], ans: 2, exp: "(إنّ) تنصب المبتدأ (فيُصبح من الأسماء الخمسة بالألف: أباك) وترفع الخبر (بالواو: ذو).", ex: "إنّ أخاكَ ذو خلقٍ رفيعٍ." },
+            { q: "من مهارات بناء الموضوع، وتشترط أن تكون مشوقة وقصيرة وتمهد للدخول في الموضوع:", opts: ["بناء الخاتمة", "بناء المقدمة", "التعداد", "التلخيص"], ans: 1, exp: "المقدمة الناجحة تجذب انتباه القارئ وتوضح له فكرة الموضوع بإيجاز.", ex: "طرح سؤال مشوق في السطر الأول من المقال." },
+            { q: "فعل ناسخ من أخوات (كان) يفيد التحوّل والصيرورة:", opts: ["صار", "ظلّ", "ليس", "ما دام"], ans: 0, exp: "الفعل (صار) يدل على تحول الاسم من حال إلى حال أخرى.", ex: "صار الماءُ ثلجاً." },
+            { q: "علامة نصب الفعل المضارع (لن يقصرَ) في جملة (المجتهد لن يقصرَ):", opts: ["السكون", "حذف النون", "حذف حرف العلة", "الفتحة الظاهرة"], ans: 3, exp: "الفعل المضارع صحيح الآخر يُنصب بالفتحة الظاهرة إذا سبقته أداة نصب مثل (لن).", ex: "لن يضيعَ حقٌ وراءه مطالب." },
+            { q: "من أعراف الكتابة، ويُقصد به (تلوين بعض الكلمات أو تسطيرها أو كتابتها بخط عريض):", opts: ["التلخيص", "التعداد", "إبراز الكلمات", "الكتابة في فقرات"], ans: 2, exp: "إبراز الكلمات يوجّه نظر القارئ نحو المفاهيم والمصطلحات الأهم في النص.", ex: "تمييز مصطلح **النحو** بخط عريض وسط الفقرة." },
+            { q: "إعراب كلمة (مخلصين) في جملة (أصبح المعلمون مخلصين):", opts: ["خبر أصبح منصوب بالياء", "اسم أصبح مرفوع بالواو", "مفعول به منصوب بالياء", "خبر أصبح منصوب بالفتحة"], ans: 0, exp: "(أصبح) ترفع الاسم وتنصب الخبر، وجمع المذكر السالم يُنصب بالياء.", ex: "أصبح المهندسون بارعينَ." },
+            { q: "تُستخدم (القوسان الهلاليان) من أجل حصر:", opts: ["الجمل المعترضة", "الألفاظ المفسّرة لما قبلها والأرقام", "الآيات القرآنية بنصها", "أسماء الكتب والمجلات"], ans: 1, exp: "القوسان الهلاليان ( ) يضمان الألفاظ التوضيحية والأرقام والتواريخ داخل النص.", ex: "وُلد في عام (1995م) بمدينة الرياض." },
+            { q: "أداة جزم تجزم فعلاً مضارعاً واحداً وتفيد النفي والقلب:", opts: ["لن", "أن", "كي", "لم"], ans: 3, exp: "(لم) تجزم الفعل المضارع وتنفيه وتقلب زمنه إلى الماضي.", ex: "لم يتأخرْ الطالبُ عن الحصة." },
+            { q: "من أسئلة ما قبل القراءة، ويساعد القارئ على استدعاء خبراته السابقة حول الموضوع:", opts: ["هل أجبت عن جميع الأسئلة؟", "ما الذي أحتاج إلى معرفته؟", "ماذا أعرف عن هذا الموضوع؟", "أين سأجد المعلومات؟"], ans: 2, exp: "سؤال (ماذا أعرف؟) يربط المعلومات الجديدة بالمعرفة السابقة في ذهن القارئ.", ex: "قبل قراءة درس النحو، أسترجع ما أعرفه عن الفاعل." },
+            { q: "فن كتابي وظيفي يُكتب لوصف عمل أُنجز أو حدث وقع، ومن عناصره (التوصيات والمقترحات):", opts: ["التقرير", "الخاطرة", "القصة القصيرة", "الرسالة الإخوانية"], ans: 0, exp: "التقرير الكتابي يعرض حقائق ونتائج موضوعية لعمل أو نشاط ثم يختم بتوصيات.", ex: "تقرير عن نجاح الحملة التطوعية في المدرسة." },
+            { q: "إعراب الفعل (يدعو) في جملة (المؤمن يدعو ربّه):", opts: ["مرفوع بثبوت النون", "مرفوع بالضمة الظاهرة", "مرفوع بالواو", "مرفوع بالضمة المقدرة"], ans: 3, exp: "الفعل المضارع المعتل الآخر بالواو تُقدّر عليه الضمة للثقل.", ex: "اللاعب يرمي الكرة (ضمة مقدرة)." },
+            { q: "المرحلة الأولى من مراحل بناء الموضوع (التخطيط) تشمل:", opts: ["كتابة المسودة الأولى", "تحديد الهدف وجمع المعلومات", "التدقيق الإملائي والنحوي", "إخراج الموضوع بشكله النهائي"], ans: 1, exp: "التخطيط الجيد قبل الكتابة يضمن وضوح الأفكار وترتيبها.", ex: "رسم خريطة ذهنية لأفكار المقال قبل البدء بالكتابة." },
+            { q: "عند تحويل الجملة (كتبَ الشاعرُ القصيدةَ) إلى المبني للمجهول تصبح:", opts: ["كُتِبَ القصيدةَ", "كُتِبَتِ القصيدةُ", "يُكتَبُ القصيدةَ", "كُتِبَ الشاعرُ"], ans: 1, exp: "يُحذف الفاعل ويُضم أول الماضي ويُكسر ما قبل آخره، ويلحق تاء التأنيث لأن نائب الفاعل مؤنث.", ex: "قَرَأَتِ الطالبةُ القصةَ ← قُرِئَتِ القصةُ." },
+            { q: "إعراب كلمة (الأمهاتُ) في جملة (الأمهاتُ رحيماتٌ):", opts: ["مبتدأ مرفوع بالألف", "مبتدأ مرفوع بالواو", "مبتدأ مرفوع بالضمة الظاهرة", "خبر مرفوع بالضمة"], ans: 2, exp: "جمع المؤنث السالم يُرفع بالضمة الظاهرة على آخره.", ex: "الطالباتُ متفوقاتٌ." },
+            { q: "من إستراتيجيات زيادة التركيز والفهم، وتعتمد على وضع خطوط وعلامات وكتابة أفكار على الهامش:", opts: ["تدوين الملحوظات والتعليقات", "التسميع الشفهي", "الرسوم الإيضاحية", "القراءة الصامتة"], ans: 0, exp: "تدوين الملحوظات ينشّط ذهن القارئ ويسهّل عليه المراجعة السريعة.", ex: "وضع خط تحت التعريف وكتابة سؤال بجانبه في الهامش." },
+            { q: "علامة جزم الأفعال الخمسة مثل (لا تهملوا واجباتكم):", opts: ["السكون", "حذف حرف العلة", "الفتحة", "حذف النون"], ans: 3, exp: "الأفعال الخمسة تُجزم وتُنصب بحذف النون من آخرها.", ex: "الطلاب لم يقصّروا في واجباتهم." },
+            { q: "الخطوة الأخيرة من خطوات القراءة المتعمقة الخمس هي:", opts: ["استطلع", "اقرأ", "راجع", "أجب"], ans: 2, exp: "تُختتم القراءة المتعمقة بخطوة (راجع) للتأكد من فهم المعلومات وتثبيتها.", ex: "إعادة فحص الإجابات ومقارنتها بالنص." },
+            { q: "من أعراف الكتابة، وتساعد القارئ على معرفة أبرز العناصر التي سيحققها عند قراءة الموضوع:", opts: ["تحديد الأهداف", "التلخيص", "التعداد", "العناوين الجانبية"], ans: 0, exp: "ذكر الأهداف في مطلع الدرس أو المقال يوجّه تركيز القارئ نحو المخرجات المطلوبة.", ex: "أهداف الدرس: أن يتعرف الطالب على كان وأخواتها." },
+            { q: "إعراب كلمة (أبوك) في جملة (صار أبوك طبيباً):", opts: ["خبر صار منصوب بالألف", "اسم صار مرفوع بالواو", "اسم صار مرفوع بالضمة", "مبتدأ مرفوع بالألف"], ans: 1, exp: "(أبوك) من الأسماء الخمسة التي تُرفع بالواو وتُنصب بالألف وتُجر بالياء.", ex: "كان أخوكَ حاضراً في الاجتماع." },
+            { q: "علامة الترقيم التي توضع في نهاية الجملة التامة المعنى (غير الاستفهامية أو التعجبية):", opts: ["الفاصلة (،)", "علامة الحذف (...)", "النقطتان الرأسيتان (:)", "النقطة (.)"], ans: 3, exp: "النقطة (.) تشير إلى انتهاء المعنى الكامل للجملة الخبرية أو الفقرة.", ex: "القراءةُ غذاءُ العقل." },
+            { q: "من المراحل السبع لبناء الموضوع، وتأتي بعد الكتابة الأولى وقبل الكتابة النهائية:", opts: ["المراجعة والتنقيح", "اختيار الموضوع", "جمع المعلومات", "تحديد العنوان"], ans: 0, exp: "في المراجعة والتنقيح تُكتشف الأخطاء الإملائية والنحوية وتُحسّن الصياغة.", ex: "إعادة قراءة المسودة لتصحيح علامات الترقيم." },
+            { q: "لبناء الفعل الماضي الثلاثي الأجوف مثل (قالَ) للمجهول، نقول:", opts: ["قُولَ", "قَالَ", "قِيلَ", "يُقالُ"], ans: 2, exp: "الفعل الماضي الثلاثي المعتل الوسط بالألف تُقلب ألفه ياءً ويُكسر أوله عند بنائه للمجهول.", ex: "باعَ ← بِيعَ، صامَ ← صِيمَ." },
+            { q: "من إستراتيجيات الفهم، وفيها يردد القارئ المعلومات لنفسه بصوت مسموع أو صامت للتثبيت:", opts: ["الجداول", "التسميع", "هيكل السمكة", "التلخيص"], ans: 1, exp: "التسميع يقوّي الذاكرة ويكشف النقاط التي ما زالت بحاجة إلى مراجعة.", ex: "إغلاق الكتاب وتكرار شروط القاعدة شفهياً." },
+            { q: "في جملة (لعلّ الجوَّ معتدلٌ)، الحرف الناسخ (لعلّ) يفيد:", opts: ["الترجّي", "التمنّي", "الاستدراك", "التشبيه"], ans: 0, exp: "(لعلّ) تفيد الترجّي، وهو توقع أمر ممكن ومحبوب الحدوث.", ex: "لعلّ النجاحَ قريبٌ." },
+            { q: "من خصائص (العنوان) الجيد للموضوع الكتابي أن يكون:", opts: ["طويلاً جداً وغامضاً", "مكرراً في كل فقرة", "خالياً من أي دلالة", "قصيراً ومثيراً ودالاً على المحتوى"], ans: 3, exp: "العنوان المميز يجمع بين الإيجاز والتشويق والدلالة المباشرة على المضمون.", ex: "«لغتنا هوية وحضارة» بدلاً من جملة طويلة مملة." }
+        ];
+
+        const tfData = [
+            { q: "تدخل (إنّ) وأخواتها على الجملة الاسمية فتنصب المبتدأ ويسمى اسمها وترفع الخبر ويسمى خبرها.", ans: true, exp: "(إنّ) وأخواتها حروف ناسخة تنصب المبتدأ وترفع الخبر، عكس (كان) وأخواتها.", ex: "العلمُ نورٌ ← إنّ العلمَ نورٌ." },
+            { q: "الخطوة الرابعة في القراءة المتعمقة هي (استطلع).", ans: false, exp: "(استطلع) هي الخطوة الأولى وليست الرابعة؛ الخطوة الرابعة هي (أجب).", ex: "الترتيب الصحيح: استطلع، اسأل، اقرأ، أجب، راجع." },
+            { q: "الفعل المضارع عند بنائه للمجهول يُضم أوله ويُفتح ما قبل آخره مثل: (يَسمَعُ ← يُسمَعُ).", ans: true, exp: "في بناء المضارع للمجهول نضم الحرف الأول ونفتح ما قبل الأخير.", ex: "يَكتبُ ← يُكتَبُ." },
+            { q: "تُستخدم علامة التنصيص « » لحصر الكلام المنقول حرفياً دون تغيير.", ans: true, exp: "تضمن علامتا التنصيص الأمانة العلمية بتمييز النص المقتبس كما ورد.", ex: "قال رسول الله ﷺ: «الكلمةُ الطيبةُ صدقة»." },
+            { q: "من شروط (الخاتمة) الجيدة أن تكون أطول من عرض الموضوع نفسه.", ans: false, exp: "الخاتمة الجيدة تكون قصيرة ومركزة وتلخص أبرز النتائج والتوصيات.", ex: "اختتام مقال من صفحة كاملة بفقرة موجزة من سطرين." },
+            { q: "الأفعال الخمسة هي كل فعل مضارع اتصلت به ألف الاثنين أو واو الجماعة أو ياء المخاطبة.", ans: true, exp: "تُسمى بالأفعال الخمسة لأنها تأتي على خمس صور مشهورة.", ex: "يكتبان، تكتبان، يكتبون، تكتبون، تكتبين." },
+            { q: "علامة نصب جمع المؤنث السالم هي الفتحة الظاهرة.", ans: false, exp: "جمع المؤنث السالم يُنصب بالكسرة نيابةً عن الفتحة.", ex: "كافأت المديرةُ الطالباتِ المتفوقاتِ." },
+            { q: "الجداول والرسوم الإيضاحية (مثل شجرة الذاكرة) تساعد على تنظيم المعلومات وتسهيل تذكرها.", ans: true, exp: "التمثيل البصري يختصر المعلومات الكثيرة ويظهر العلاقات بينها بوضوح.", ex: "تصنيف علامات الإعراب في جدول مقارنة." },
+            { q: "توضع الفاصلة المنقوطة (؛) بين المعطوفات القصيرة التي لا تحتوي على علاقة سببية.", ans: false, exp: "الفاصلة المنقوطة تُوضع بين جملتين إحداهما سبب أو نتيجة للأخرى.", ex: "اجتهد الطالبُ في دروسه؛ فحصد المركز الأول." },
+            { q: "الرسالة الإدارية تمتاز بالموضوعية والوضوح والإيجاز واستخدام الأسلوب الرسمي.", ans: true, exp: "الرسالة الإدارية تبتعد عن العاطفة والزخارف اللفظية لتركيزها على الطلب أو المعلومة.", ex: "خطاب رسمي موجه لمدير المدرسة." }
+        ];
+
+        const letters = ["أ", "ب", "ج", "د"];
+        const STORAGE_KEY = 'arabic_exam_model_b_v2';
+        const CONFIG_KEY = 'arabic_exam_teacher_config_v1';
+
+        let examConfig = {
+            title: 'اختبار الكفايات اللغوية (1-1)',
+            model: 'نموذج ب',
+            school: 'ثانوية الأمير عبد المجيد',
+            teacher: 'أ. عبدالعزيز الفيفي',
+            duration: 120,
+            pin: '1234'
+        };
+
+        let userMcq = {};
+        let userTf = {};
+        let flaggedQuestions = {}; // { 'mcq-0': true, 'tf-2': true }
+        let submitted = false;
+        let soundEnabled = true;
+        let secondsRemaining = 120 * 60;
+        let timerInterval;
+        let audioCtx = null;
+
+        /**
+         * =================================================================
+         *  المؤثرات الصوتية المولّدة برمجياً (بدون روابط خارجية)
+         * =================================================================
+         */
+        function getAudioContext() {
+            if (!soundEnabled) return null;
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+
+        function playTone(freq, endFreq, duration, type = 'sine', vol = 0.09) {
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
+                gain.gain.setValueAtTime(vol, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function playClickSound() { playTone(580, 360, 0.07, 'sine', 0.08); }
+        function playFlagSound() { playTone(740, 920, 0.09, 'sine', 0.06); }
+        function playWarningSound() {
+            playTone(260, 200, 0.14, 'triangle', 0.12);
+            setTimeout(() => playTone(210, 170, 0.18, 'triangle', 0.12), 140);
+        }
+        function playFinishSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, i) => setTimeout(() => playTone(n, n, 0.35, 'sine', 0.1), i * 110));
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /**
+         * =================================================================
+         *  السمات اللونية المريحة للعين
+         * =================================================================
+         */
+        function setTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            localStorage.setItem('exam_theme_pref', themeName);
+        }
+
+        /**
+         * =================================================================
+         *  بناء الأسئلة وخريطة التنقل
+         * =================================================================
+         */
+        function renderQuestions() {
+            const mcqContainer = document.getElementById('mcq-container');
+            mcqContainer.innerHTML = mcqData.map((item, idx) => {
+                const isFlagged = flaggedQuestions[`mcq-${idx}`];
+                return `
+                <div class="border border-[var(--border-color)] rounded-2xl p-4 sm:p-5 bg-subtle/60 transition-all" id="mcq-card-${idx}">
+                    <div class="flex items-start justify-between gap-3 mb-3.5">
+                        <div class="flex items-start gap-2.5">
+                            <span class="theme-primary text-white text-xs font-extrabold w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</span>
+                            <h3 class="font-extrabold text-sm sm:text-base leading-relaxed">${item.q}</h3>
+                        </div>
+                        <button type="button" onclick="toggleFlag('mcq', ${idx})" id="flag-mcq-${idx}" title="تمييز السؤال للمراجعة"
+                            class="flag-btn no-print text-lg text-muted hover:text-amber-500 transition shrink-0 ${isFlagged ? 'flagged' : ''}">
+                            ${isFlagged ? '★' : '☆'}
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-0 sm:pr-9">
+                        ${item.opts.map((opt, optIdx) => {
+                            const selected = userMcq[idx] === optIdx ? 'selected' : '';
+                            return `
+                            <button type="button" onclick="selectMcq(${idx}, ${optIdx})" id="mcq-${idx}-${optIdx}"
+                                class="option-btn ${selected} flex items-center gap-2.5 text-right rounded-xl px-3.5 py-2.5 text-sm font-medium">
+                                <span class="opt-circle w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0">${letters[optIdx]}</span>
+                                <span>${opt}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }).join('');
+
+            const tfContainer = document.getElementById('tf-container');
+            tfContainer.innerHTML = tfData.map((item, idx) => {
+                const isFlagged = flaggedQuestions[`tf-${idx}`];
+                const tSelected = userTf[idx] === true ? 'selected-true' : '';
+                const fSelected = userTf[idx] === false ? 'selected-false' : '';
+                return `
+                <div class="border border-[var(--border-color)] rounded-2xl p-4 sm:p-5 bg-subtle/60 flex flex-col gap-3 transition-all" id="tf-card-${idx}">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
+                        <div class="flex items-start gap-2.5 flex-1">
+                            <span class="theme-primary text-white text-xs font-extrabold w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 shadow-sm">${idx + 1}</span>
+                            <p class="font-bold text-sm sm:text-base leading-relaxed">${item.q}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                            <button type="button" onclick="toggleFlag('tf', ${idx})" id="flag-tf-${idx}" title="تمييز السؤال للمراجعة"
+                                class="flag-btn no-print text-lg text-muted hover:text-amber-500 transition ml-1 ${isFlagged ? 'flagged' : ''}">
+                                ${isFlagged ? '★' : '☆'}
+                            </button>
+                            <button type="button" onclick="selectTf(${idx}, true)" id="tf-${idx}-true"
+                                class="tf-btn ${tSelected} px-4 py-2 rounded-xl text-sm font-bold">صح ✓</button>
+                            <button type="button" onclick="selectTf(${idx}, false)" id="tf-${idx}-false"
+                                class="tf-btn ${fSelected} px-4 py-2 rounded-xl text-sm font-bold">خطأ ✗</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            renderQuestionMap();
+        }
+
+        function renderQuestionMap() {
+            const map = document.getElementById('question-map');
+            let html = '';
+            for (let i = 0; i < mcqData.length; i++) {
+                const answered = userMcq[i] !== undefined ? 'answered' : '';
+                const flagged = flaggedQuestions[`mcq-${i}`] ? 'flagged' : '';
+                html += `<button type="button" onclick="jumpTo('mcq-card-${i}')" class="nav-dot ${answered} ${flagged} w-7 h-7 rounded-lg text-xs font-bold">${i + 1}</button>`;
+            }
+            html += `<span class="w-px h-7 bg-[var(--border-color)] mx-1"></span>`;
+            for (let i = 0; i < tfData.length; i++) {
+                const answered = userTf[i] !== undefined ? 'answered' : '';
+                const flagged = flaggedQuestions[`tf-${i}`] ? 'flagged' : '';
+                html += `<button type="button" onclick="jumpTo('tf-card-${i}')" class="nav-dot ${answered} ${flagged} px-2 h-7 rounded-lg text-xs font-bold">ص${i + 1}</button>`;
+            }
+            map.innerHTML = html;
+        }
+
+        function jumpTo(id) {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function toggleFlag(type, idx) {
+            if (submitted) return;
+            const key = `${type}-${idx}`;
+            flaggedQuestions[key] = !flaggedQuestions[key];
+            const btn = document.getElementById(`flag-${type}-${idx}`);
+            if (btn) {
+                btn.classList.toggle('flagged', flaggedQuestions[key]);
+                btn.textContent = flaggedQuestions[key] ? '★' : '☆';
+            }
+            playFlagSound();
+            renderQuestionMap();
+            saveDraft();
+        }
+
+        function selectMcq(qIdx, optIdx) {
+            if (submitted) return;
+            playClickSound();
+            userMcq[qIdx] = optIdx;
+            const card = document.getElementById(`mcq-card-${qIdx}`);
+            if (card) {
+                card.classList.remove('unanswered-highlight');
+                const note = card.querySelector('.unanswered-note');
+                if (note) note.remove();
+            }
+            for (let i = 0; i < 4; i++) {
+                document.getElementById(`mcq-${qIdx}-${i}`).classList.remove('selected');
+            }
+            document.getElementById(`mcq-${qIdx}-${optIdx}`).classList.add('selected');
+            updateProgress();
+            renderQuestionMap();
+            saveDraft();
+        }
+
+        function selectTf(qIdx, val) {
+            if (submitted) return;
+            playClickSound();
+            userTf[qIdx] = val;
+            const card = document.getElementById(`tf-card-${qIdx}`);
+            if (card) {
+                card.classList.remove('unanswered-highlight');
+                const note = card.querySelector('.unanswered-note');
+                if (note) note.remove();
+            }
+            const tBtn = document.getElementById(`tf-${qIdx}-true`);
+            const fBtn = document.getElementById(`tf-${qIdx}-false`);
+            tBtn.classList.remove('selected-true');
+            fBtn.classList.remove('selected-false');
+            if (val) tBtn.classList.add('selected-true');
+            else fBtn.classList.add('selected-false');
+            updateProgress();
+            renderQuestionMap();
+            saveDraft();
+        }
+
+        function updateProgress() {
+            const totalAnswered = Object.keys(userMcq).length + Object.keys(userTf).length;
+            document.getElementById('progress-count').innerText = totalAnswered;
+            document.getElementById('progress-bar').style.width = `${(totalAnswered / 40) * 100}%`;
+        }
+
+        /**
+         * =================================================================
+         *  الحفظ التلقائي الذكي في المتصفح (Auto-Save)
+         * =================================================================
+         */
+        let saveBadgeTimer;
+        function saveDraft() {
+            if (submitted) return;
+            const draft = {
+                name: document.getElementById('student-name').value,
+                sClass: document.getElementById('student-class').value,
+                id: document.getElementById('student-id').value,
+                userMcq,
+                userTf,
+                flaggedQuestions
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+            const badge = document.getElementById('autosave-badge');
+            badge.classList.remove('hidden');
+            clearTimeout(saveBadgeTimer);
+            saveBadgeTimer = setTimeout(() => badge.classList.add('hidden'), 1800);
+        }
+
+        function loadDraft() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const draft = JSON.parse(raw);
+                if (draft.name) document.getElementById('student-name').value = draft.name;
+                if (draft.sClass) document.getElementById('student-class').value = draft.sClass;
+                if (draft.id) document.getElementById('student-id').value = draft.id;
+                userMcq = draft.userMcq || {};
+                userTf = draft.userTf || {};
+                flaggedQuestions = draft.flaggedQuestions || {};
+            } catch (e) {}
+        }
+
+        /**
+         * =================================================================
+         *  المؤقت والتنبيهات والتصحيح
+         * =================================================================
+         */
+        function startTimer() {
+            clearInterval(timerInterval);
+            secondsRemaining = 120 * 60;
+            const updateDisplay = () => {
+                const mins = String(Math.floor(secondsRemaining / 60)).padStart(2, '0');
+                const secs = String(secondsRemaining % 60).padStart(2, '0');
+                document.getElementById('timer').innerText = `${mins}:${secs}`;
+            };
+            updateDisplay();
+            timerInterval = setInterval(() => {
+                secondsRemaining--;
+                if (secondsRemaining <= 0) {
+                    secondsRemaining = 0;
+                    updateDisplay();
+                    clearInterval(timerInterval);
+                    showAlert("⏰", "انتهى الوقت", "انتهت مدة الاختبار (120 دقيقة). سيتم اعتماد إجاباتك وعرض النتيجة الآن.");
+                    gradeExam();
+                    return;
+                }
+                updateDisplay();
+            }, 1000);
+        }
+
+        function showAlert(emoji, title, msg, buttonsHtml) {
+            document.getElementById('alert-emoji').innerText = emoji;
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-msg').innerText = msg;
+            document.getElementById('alert-actions').innerHTML = buttonsHtml || `<button onclick="closeAlert()" class="theme-primary text-white font-bold px-6 py-2.5 rounded-xl">حسناً</button>`;
+            document.getElementById('alert-box').classList.remove('hidden');
+        }
+
+        function closeAlert() {
+            document.getElementById('alert-box').classList.add('hidden');
+        }
+
+        function clearUnansweredHighlights() {
+            document.querySelectorAll('.unanswered-highlight').forEach(el => el.classList.remove('unanswered-highlight'));
+            document.querySelectorAll('.unanswered-note').forEach(el => el.remove());
+        }
+
+        function confirmSubmit() {
+            const sName = document.getElementById('student-name').value.trim();
+            const sClass = document.getElementById('student-class').value.trim();
+            const sId = document.getElementById('student-id').value.trim();
+
+            if (!sName || sName.split(/\s+/).length < 3 || !sClass || !sId) {
+                playWarningSound();
+                showAlert(
+                    "📝",
+                    "بيانات الطالب غير مكتملة",
+                    "يرجى إدخال اسمك الثلاثي كاملاً، والصف/الشعبة، ورقم الجلوس قبل إنهاء الاختبار.",
+                    `<button onclick="closeAlert(); jumpTo('student-card');" class="theme-primary text-white font-bold px-6 py-2.5 rounded-xl">إكمال البيانات</button>`
+                );
+                return;
+            }
+
+            clearUnansweredHighlights();
+            let firstUnanswered = null;
+
+            mcqData.forEach((_, idx) => {
+                if (userMcq[idx] === undefined) {
+                    const card = document.getElementById(`mcq-card-${idx}`);
+                    card.classList.add('unanswered-highlight');
+                    const note = document.createElement('span');
+                    note.className = 'unanswered-note text-xs font-extrabold text-red-700 bg-red-100 px-2.5 py-0.5 rounded-full shrink-0';
+                    note.innerText = 'لم يُحل';
+                    card.firstElementChild.appendChild(note);
+                    if (!firstUnanswered) firstUnanswered = card;
+                }
+            });
+
+            tfData.forEach((_, idx) => {
+                if (userTf[idx] === undefined) {
+                    const card = document.getElementById(`tf-card-${idx}`);
+                    card.classList.add('unanswered-highlight');
+                    const note = document.createElement('span');
+                    note.className = 'unanswered-note text-xs font-extrabold text-red-700 bg-red-100 px-2.5 py-0.5 rounded-full shrink-0';
+                    note.innerText = 'لم يُحل';
+                    card.firstElementChild.appendChild(note);
+                    if (!firstUnanswered) firstUnanswered = card;
+                }
+            });
+
+            const totalAnswered = Object.keys(userMcq).length + Object.keys(userTf).length;
+            if (totalAnswered < 40) {
+                playWarningSound();
+                window._firstUnanswered = firstUnanswered;
+                showAlert(
+                    "⚠️",
+                    "الأسئلة غير مكتملة",
+                    `تم تمييز الأسئلة المتبقية باللون الأحمر. المتبقي عليك: ${40 - totalAnswered} سؤال/أسئلة من أصل 40.`,
+                    `<button onclick="closeAlert(); if (window._firstUnanswered) window._firstUnanswered.scrollIntoView({behavior:'smooth', block:'center'});" class="bg-red-600 text-white font-bold px-6 py-2.5 rounded-xl">الانتقال لأول سؤال متبقٍ</button>`
+                );
+                return;
+            }
+
+            gradeExam();
+        }
+
+        function gradeExam() {
+            submitted = true;
+            clearInterval(timerInterval);
+            clearUnansweredHighlights();
+            localStorage.removeItem(STORAGE_KEY);
+            playFinishSound();
+
+            let mcqScore = 0;
+            mcqData.forEach((item, idx) => {
+                const userAns = userMcq[idx];
+                const isCorrect = userAns === item.ans;
+                const correctBtn = document.getElementById(`mcq-${idx}-${item.ans}`);
+                if (correctBtn) {
+                    correctBtn.classList.remove('selected');
+                    correctBtn.classList.add('correct-ans');
+                }
+                if (isCorrect) {
+                    mcqScore++;
+                } else if (userAns !== undefined) {
+                    const wrongBtn = document.getElementById(`mcq-${idx}-${userAns}`);
+                    if (wrongBtn) {
+                        wrongBtn.classList.remove('selected');
+                        wrongBtn.classList.add('wrong-ans');
+                    }
+                }
+                appendFeedback(`mcq-card-${idx}`, isCorrect, item.opts[item.ans], item.exp, item.ex);
+            });
+
+            let tfScore = 0;
+            tfData.forEach((item, idx) => {
+                const userAns = userTf[idx];
+                const isCorrect = userAns === item.ans;
+                const correctBtn = document.getElementById(`tf-${idx}-${item.ans}`);
+                if (correctBtn) {
+                    correctBtn.classList.remove('selected-true', 'selected-false');
+                    correctBtn.classList.add('correct-ans');
+                }
+                if (isCorrect) {
+                    tfScore++;
+                } else if (userAns !== undefined) {
+                    const wrongBtn = document.getElementById(`tf-${idx}-${userAns}`);
+                    if (wrongBtn) {
+                        wrongBtn.classList.remove('selected-true', 'selected-false');
+                        wrongBtn.classList.add('wrong-ans');
+                    }
+                }
+                appendFeedback(`tf-card-${idx}`, isCorrect, item.ans ? "صح" : "خطأ", item.exp, item.ex);
+            });
+
+            const total = mcqScore + tfScore;
+            const sName = document.getElementById('student-name').value.trim() || "طالب غير محدد";
+            const sClass = document.getElementById('student-class').value.trim() || "أول ثانوي";
+            const sId = document.getElementById('student-id').value.trim() || "-";
+
+            let grade = "ضعيف";
+            if (total >= 36) { grade = "ممتاز 🌟"; launchConfetti(); }
+            else if (total >= 32) grade = "جيد جداً 👍";
+            else if (total >= 28) grade = "جيد";
+            else if (total >= 20) grade = "مقبول";
+
+            document.getElementById('result-student-info').innerText = `الطالب: ${sName}  |  الصف: ${sClass}  |  رقم الجلوس: ${sId}`;
+            document.getElementById('final-score').innerText = total;
+            document.getElementById('mcq-score').innerText = `${mcqScore} / 30`;
+            document.getElementById('tf-score').innerText = `${tfScore} / 10`;
+            document.getElementById('grade-text').innerText = grade;
+
+            // تحريك حلقة النتيجة
+            const circumference = 326.72;
+            const offset = circumference - (total / 40) * circumference;
+            setTimeout(() => {
+                document.getElementById('score-ring').style.strokeDashoffset = offset;
+            }, 150);
+
+            document.getElementById('result-box').classList.remove('hidden');
+            document.getElementById('submit-wrapper').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // إضافة بطاقة التغذية الراجعة والشرح أسفل كل سؤال بعد الاعتماد
+        function appendFeedback(cardId, isCorrect, correctText, explanation, example) {
+            const card = document.getElementById(cardId);
+            if (!card || card.querySelector('.feedback-box')) return;
+            const fb = document.createElement('div');
+            fb.className = `feedback-box ${isCorrect ? 'feedback-correct' : 'feedback-wrong'} mt-2 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed w-full`;
+            fb.innerHTML = `
+                <div class="font-extrabold mb-1 ${isCorrect ? 'text-emerald-600' : 'text-red-600'}">
+                    ${isCorrect ? '✓ إجابة صحيحة — أحسنت!' : `✗ إجابة غير صحيحة — الصواب: (${correctText})`}
+                </div>
+                <div class="text-main mb-1"><span class="font-bold theme-primary-text">الشرح:</span> ${explanation}</div>
+                <div class="text-muted"><span class="font-bold theme-accent-text">مثال:</span> ${example}</div>
+            `;
+            card.appendChild(fb);
+        }
+
+        function resetExam() {
+            userMcq = {};
+            userTf = {};
+            flaggedQuestions = {};
+            submitted = false;
+            localStorage.removeItem(STORAGE_KEY);
+            document.getElementById('score-ring').style.strokeDashoffset = 326.72;
+            document.getElementById('result-box').classList.add('hidden');
+            document.getElementById('submit-wrapper').classList.remove('hidden');
+            renderQuestions();
+            updateProgress();
+            startTimer();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /**
+         * =================================================================
+         *  خلفية الجسيمات التفاعلية الهادئة (Creative Ambient Canvas)
+         * =================================================================
+         */
+        const ambCanvas = document.getElementById('ambient-canvas');
+        const ambCtx = ambCanvas.getContext('2d');
+        let ambWidth, ambHeight;
+        let nodes = [];
+        let pointer = { x: -1000, y: -1000 };
+
+        function resizeAmbient() {
+            ambWidth = ambCanvas.width = window.innerWidth;
+            ambHeight = ambCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeAmbient);
+        window.addEventListener('mousemove', e => { pointer.x = e.clientX; pointer.y = e.clientY; });
+
+        function initAmbient() {
+            resizeAmbient();
+            nodes = [];
+            const count = Math.min(45, Math.floor((ambWidth * ambHeight) / 28000));
+            for (let i = 0; i < count; i++) {
+                nodes.push({
+                    x: Math.random() * ambWidth,
+                    y: Math.random() * ambHeight,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: (Math.random() - 0.5) * 0.35,
+                    r: Math.random() * 2.2 + 1
+                });
+            }
+        }
+
+        function animateAmbient() {
+            ambCtx.clearRect(0, 0, ambWidth, ambHeight);
+            const color = getComputedStyle(document.documentElement).getPropertyValue('--particle-color').trim();
+
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                n.x += n.vx;
+                n.y += n.vy;
+
+                if (n.x < 0 || n.x > ambWidth) n.vx *= -1;
+                if (n.y < 0 || n.y > ambHeight) n.vy *= -1;
+
+                // انجذاب لطيف جداً نحو المؤشر
+                const dx = pointer.x - n.x;
+                const dy = pointer.y - n.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 140) {
+                    n.x -= dx * 0.004;
+                    n.y -= dy * 0.004;
+                }
+
+                ambCtx.fillStyle = color;
+                ambCtx.beginPath();
+                ambCtx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                ambCtx.fill();
+
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const n2 = nodes[j];
+                    const d = Math.hypot(n.x - n2.x, n.y - n2.y);
+                    if (d < 130) {
+                        ambCtx.strokeStyle = color;
+                        ambCtx.globalAlpha = (1 - d / 130) * 0.5;
+                        ambCtx.lineWidth = 0.8;
+                        ambCtx.beginPath();
+                        ambCtx.moveTo(n.x, n.y);
+                        ambCtx.lineTo(n2.x, n2.y);
+                        ambCtx.stroke();
+                        ambCtx.globalAlpha = 1;
+                    }
+                }
+            }
+            requestAnimationFrame(animateAmbient);
+        }
+
+        /**
+         * =================================================================
+         *  احتفالية القصاصات الضوئية (Confetti) عند التفوق
+         * =================================================================
+         */
+        function launchConfetti() {
+            const c = document.getElementById('confetti-canvas');
+            const ctx = c.getContext('2d');
+            c.width = window.innerWidth;
+            c.height = window.innerHeight;
+            const colors = ['#0F4C5C', '#E36414', '#2A9D8F', '#F4A261', '#E9C46A'];
+            let pieces = Array.from({ length: 110 }, () => ({
+                x: Math.random() * c.width,
+                y: -20 - Math.random() * 200,
+                w: Math.random() * 9 + 5,
+                h: Math.random() * 6 + 4,
+                vy: Math.random() * 3.5 + 2,
+                vx: (Math.random() - 0.5) * 2.5,
+                rot: Math.random() * Math.PI,
+                vRot: (Math.random() - 0.5) * 0.12,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            }));
+
+            let frame = 0;
+            function draw() {
+                ctx.clearRect(0, 0, c.width, c.height);
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                frame++;
+                if (frame < 220) requestAnimationFrame(draw);
+                else ctx.clearRect(0, 0, c.width, c.height);
+            }
+            draw();
+        }
+
+        // التشغيل عند تحميل الصفحة
+        window.onload = function () {
+            const savedTheme = localStorage.getItem('exam_theme_pref');
+            if (savedTheme) setTheme(savedTheme);
+            loadTeacherData();
+            applyExamConfig();
+            loadDraft();
+            renderQuestions();
+            updateProgress();
+            startTimer();
+            initAmbient();
+            animateAmbient();
+
+            // إظهار نافذة المعلم فقط عند فتح الرابط السري (?teacher=1 أو #teacher)
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('teacher') === '1' || window.location.hash === '#teacher') {
+                setTimeout(() => openTeacherAuth(), 350);
+            }
+        };
+
+        // اختصار سري من لوحة المفاتيح لفتح لوحة المعلم (Ctrl + Shift + A)
+        document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+                e.preventDefault();
+                openTeacherAuth();
+            }
+        });
+
+        /**
+         * =================================================================
+         *  لوحة تحكم المعلم وإدارة الإعدادات والمصفوفات
+         * =================================================================
+         */
+        function loadTeacherData() {
+            try {
+                const raw = localStorage.getItem(CONFIG_KEY);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (saved.config) examConfig = { ...examConfig, ...saved.config };
+                if (Array.isArray(saved.mcqData) && saved.mcqData.length) {
+                    mcqData.length = 0;
+                    saved.mcqData.forEach(q => mcqData.push(q));
+                }
+                if (Array.isArray(saved.tfData) && saved.tfData.length) {
+                    tfData.length = 0;
+                    saved.tfData.forEach(q => tfData.push(q));
+                }
+            } catch (e) {}
+        }
+
+        function saveTeacherData() {
+            localStorage.setItem(CONFIG_KEY, JSON.stringify({
+                config: examConfig,
+                mcqData,
+                tfData
+            }));
+        }
+
+        function applyExamConfig() {
+            const headerTitle = document.querySelector('header h1');
+            const headerBadge = document.querySelector('header span.theme-accent');
+            const headerSub = document.querySelector('header p');
+            if (headerTitle) headerTitle.textContent = examConfig.title;
+            if (headerBadge) headerBadge.textContent = examConfig.model;
+            if (headerSub) headerSub.textContent = `${examConfig.school} | ${examConfig.teacher}`;
+            secondsRemaining = (examConfig.duration || 120) * 60;
+        }
+
+        function openTeacherAuth() {
+            document.getElementById('teacher-pin-input').value = '';
+            document.getElementById('teacher-pin-error').classList.add('hidden');
+            document.getElementById('teacher-auth-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('teacher-pin-input').focus(), 100);
+        }
+
+        function verifyTeacherPin() {
+            const entered = document.getElementById('teacher-pin-input').value.trim();
+            if (entered === String(examConfig.pin || '1234')) {
+                document.getElementById('teacher-auth-modal').classList.add('hidden');
+                openTeacherPanel();
+            } else {
+                playWarningSound();
+                document.getElementById('teacher-pin-error').classList.remove('hidden');
+            }
+        }
+
+        function openTeacherPanel() {
+            document.getElementById('cfg-title').value = examConfig.title;
+            document.getElementById('cfg-model').value = examConfig.model;
+            document.getElementById('cfg-school').value = examConfig.school;
+            document.getElementById('cfg-teacher').value = examConfig.teacher;
+            document.getElementById('cfg-duration').value = examConfig.duration;
+            document.getElementById('cfg-pin').value = examConfig.pin;
+            generateExportJson();
+            document.getElementById('teacher-panel').classList.remove('hidden');
+        }
+
+        function closeTeacherPanel() {
+            document.getElementById('teacher-panel').classList.add('hidden');
+        }
+
+        function switchTeacherTab(tabName) {
+            ['settings', 'add', 'export'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    btn.classList.add('border-[var(--primary)]', 'theme-primary-text', 'bg-[var(--bg-card-solid)]');
+                    btn.classList.remove('border-transparent', 'text-muted');
+                } else {
+                    btn.classList.remove('border-[var(--primary)]', 'theme-primary-text', 'bg-[var(--bg-card-solid)]');
+                    btn.classList.add('border-transparent', 'text-muted');
+                }
+            });
+        }
+
+        function saveTeacherSettings() {
+            examConfig.title = document.getElementById('cfg-title').value.trim() || examConfig.title;
+            examConfig.model = document.getElementById('cfg-model').value.trim() || examConfig.model;
+            examConfig.school = document.getElementById('cfg-school').value.trim() || examConfig.school;
+            examConfig.teacher = document.getElementById('cfg-teacher').value.trim() || examConfig.teacher;
+            examConfig.duration = Math.max(5, parseInt(document.getElementById('cfg-duration').value) || 120);
+            examConfig.pin = document.getElementById('cfg-pin').value.trim() || '1234';
+            saveTeacherData();
+            applyExamConfig();
+            startTimer();
+            closeTeacherPanel();
+            showAlert('✅', 'تم الحفظ', 'تم تحديث إعدادات الاختبار بنجاح.');
+        }
+
+        function toggleNewQuestionType() {
+            const type = document.getElementById('new-q-type').value;
+            document.getElementById('new-mcq-fields').classList.toggle('hidden', type !== 'mcq');
+            document.getElementById('new-tf-fields').classList.toggle('hidden', type !== 'tf');
+        }
+
+        function addNewQuestion() {
+            const type = document.getElementById('new-q-type').value;
+            const q = document.getElementById('new-q-text').value.trim();
+            const exp = document.getElementById('new-q-exp').value.trim() || 'راجع القاعدة الأساسية في المنهج.';
+            const ex = document.getElementById('new-q-ex').value.trim() || 'مثال تطبيقي من الدرس.';
+            if (!q) {
+                playWarningSound();
+                showAlert('⚠️', 'حقل فارغ', 'يرجى كتابة نص السؤال أولاً.');
+                return;
+            }
+            if (type === 'mcq') {
+                const opts = [0, 1, 2, 3].map(i => document.getElementById(`new-opt-${i}`).value.trim() || `خيار ${i + 1}`);
+                const ans = parseInt(document.getElementById('new-mcq-ans').value) || 0;
+                mcqData.push({ q, opts, ans, exp, ex });
+            } else {
+                const ans = document.getElementById('new-tf-ans').value === 'true';
+                tfData.push({ q, ans, exp, ex });
+            }
+            saveTeacherData();
+            renderQuestions();
+            updateProgress();
+            document.getElementById('new-q-text').value = '';
+            document.getElementById('new-q-exp').value = '';
+            document.getElementById('new-q-ex').value = '';
+            [0, 1, 2, 3].forEach(i => document.getElementById(`new-opt-${i}`).value = '');
+            showAlert('🎉', 'تمت الإضافة', 'تمت إضافة السؤال الجديد إلى مصفوفة الاختبار بنجاح.');
+        }
+
+        function generateExportJson() {
+            document.getElementById('json-matrix-box').value = JSON.stringify({ config: examConfig, mcqData, tfData }, null, 2);
+        }
+
+        function copyExportJson() {
+            const box = document.getElementById('json-matrix-box');
+            box.select();
+            document.execCommand('copy');
+            showAlert('📋', 'تم النسخ', 'تم نسخ المصفوفة بنجاح، يمكنك حفظها أو مشاركتها.');
+        }
+
+        function importMatrixJson() {
+            try {
+                const parsed = JSON.parse(document.getElementById('json-matrix-box').value);
+                if (parsed.config) examConfig = { ...examConfig, ...parsed.config };
+                if (Array.isArray(parsed.mcqData)) { mcqData.length = 0; parsed.mcqData.forEach(q => mcqData.push(q)); }
+                if (Array.isArray(parsed.tfData)) { tfData.length = 0; parsed.tfData.forEach(q => tfData.push(q)); }
+                saveTeacherData();
+                applyExamConfig();
+                renderQuestions();
+                updateProgress();
+                closeTeacherPanel();
+                showAlert('✅', 'تم الاستيراد', 'تم استيراد المصفوفة وتطبيقها على الاختبار بنجاح.');
+            } catch (e) {
+                playWarningSound();
+                showAlert('⚠️', 'خطأ في التنسيق', 'تأكد من أن النص الملصق بصيغة JSON صحيحة.');
+            }
+        }
+
+        function resetToDefaultExamData() {
+            localStorage.removeItem(CONFIG_KEY);
+            location.reload();
+        }
+    </script>
+</body>
+</html>
